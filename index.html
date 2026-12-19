@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Alins Trading" />
+  <meta name="theme-color" content="#090d16" />
+  <title>Alins Trading Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card: #111827;
+      --card-2: #161f33;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.16);
+      --red: #f43f5e;
+      --cyan: #38bdf8;
+      --nav-bg: rgba(9, 13, 22, 0.92);
+    }
+    [data-theme="light"] {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --card-2: #f8fafc;
+      --border: rgba(15, 23, 42, 0.08);
+      --text: #0f172a;
+      --muted: #64748b;
+      --green: #059669;
+      --green-soft: rgba(5, 150, 105, 0.12);
+      --red: #e11d48;
+      --cyan: #0284c7;
+      --nav-bg: rgba(255, 255, 255, 0.94);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-variant-numeric: tabular-nums;
+      overflow-x: hidden;
+    }
+    .app {
+      max-width: 480px; margin: 0 auto; min-height: 100dvh;
+      padding: calc(12px + env(safe-area-inset-top)) 14px calc(88px + env(safe-area-inset-bottom));
+    }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .logo {
+      width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0;
+      background: linear-gradient(135deg, #10b981, #06b6d4);
+      display: grid; place-items: center; color: #fff; font-weight: 800;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.28);
+    }
+    .brand h1 {
+      margin: 0; font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 16px; font-weight: 800; letter-spacing: -0.02em;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .brand p { margin: 1px 0 0; font-size: 11px; color: var(--muted); }
+    .actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .icon-btn {
+      width: 38px; height: 38px; border-radius: 11px;
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      display: grid; place-items: center; cursor: pointer; font-size: 16px;
+    }
+    .share-btn {
+      height: 38px; padding: 0 13px; border-radius: 11px; border: none;
+      background: linear-gradient(135deg, #10b981, #06b6d4);
+      color: #fff; font-weight: 700; font-size: 13px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 13px;
+    }
+    .kpi-highlight {
+      background: linear-gradient(145deg, rgba(16, 185, 129, 0.22), rgba(6, 182, 212, 0.1));
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+    .kpi-label {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--muted);
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    }
+    .kpi-val {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 19px; font-weight: 800; margin: 7px 0 4px; letter-spacing: -0.02em;
+    }
+    .kpi-sub { font-size: 11px; color: var(--muted); }
+    .badge {
+      font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+      background: var(--green-soft); color: var(--green);
+    }
+    .progress {
+      height: 6px; border-radius: 999px; background: rgba(148, 163, 184, 0.2);
+      overflow: hidden; margin: 7px 0 5px;
+    }
+    .progress-bar {
+      height: 100%; width: 0%; border-radius: 999px;
+      background: linear-gradient(90deg, #10b981, #38bdf8);
+      transition: width 0.25s ease;
+    }
+    .segmented {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: var(--card-2); padding: 4px; border-radius: 12px;
+      border: 1px solid var(--border); margin-bottom: 12px;
+    }
+    .seg-btn {
+      border: none; background: transparent; color: var(--muted);
+      font-weight: 600; font-size: 12.5px; padding: 9px 8px; border-radius: 9px; cursor: pointer;
+    }
+    .seg-btn.active { background: var(--card); color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,0.18); }
+    .chart-wrap { position: relative; height: 260px; width: 100%; }
+    .presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .preset-btn {
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      padding: 10px 6px; border-radius: 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .preset-btn:active { transform: scale(0.98); }
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .switch { position: relative; width: 50px; height: 28px; display: inline-block; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider-switch {
+      position: absolute; inset: 0; border-radius: 999px; background: #334155; cursor: pointer; transition: .2s;
+    }
+    .slider-switch:before {
+      content: ""; position: absolute; width: 22px; height: 22px; left: 3px; top: 3px;
+      border-radius: 50%; background: #fff; transition: .2s;
+    }
+    .switch input:checked + .slider-switch { background: var(--green); }
+    .switch input:checked + .slider-switch:before { transform: translateX(22px); }
+    .control { margin-bottom: 15px; }
+    .control-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .control-label { font-size: 13px; font-weight: 600; }
+    .control-val {
+      font-size: 13px; font-weight: 700; color: var(--green);
+      background: var(--green-soft); padding: 3px 9px; border-radius: 8px;
+    }
+    input[type="range"] {
+      -webkit-appearance: none; appearance: none; width: 100%; height: 8px;
+      border-radius: 999px; background: #1e293b; outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 26px; height: 26px;
+      border-radius: 50%; background: #10b981; border: 3px solid #fff;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.5); cursor: pointer;
+    }
+    .btn-full {
+      width: 100%; height: 44px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--card-2); color: var(--text); font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .daily-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .mini-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 10px; text-align: center;
+    }
+    .mini-card .kpi-label { justify-content: center; font-size: 10px; }
+    .mini-card .kpi-val { font-size: 14px; margin: 5px 0 0; }
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+      background: var(--nav-bg); backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+    }
+    .bottom-nav-inner {
+      max-width: 480px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    }
+    .nav-item {
+      border: none; background: transparent; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 11px; font-weight: 600; padding: 6px 4px; border-radius: 10px; cursor: pointer;
+    }
+    .nav-item.active { color: var(--green); background: var(--green-soft); }
+    .toast {
+      position: fixed; left: 50%; bottom: calc(82px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(20px); opacity: 0; pointer-events: none;
+      background: #10b981; color: #fff; font-weight: 700; font-size: 13px;
+      padding: 10px 16px; border-radius: 999px; transition: .25s; z-index: 90;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 100;
+      display: none; place-items: center; padding: 18px;
+    }
+    .modal-bg.show { display: grid; }
+    .modal {
+      width: 100%; max-width: 400px; background: var(--card);
+      border: 1px solid var(--border); border-radius: 18px; padding: 18px;
+    }
+    .modal h2 { margin: 0 0 10px; font-size: 17px; font-family: 'Plus Jakarta Sans', sans-serif; }
+    .modal p { margin: 0 0 10px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">↗</div>
+        <div>
+          <h1>Alins Trading</h1>
+          <p>Renters rente simulator</p>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="icon-btn" id="installBtn" title="Installer på telefon">📲</button>
+        <button class="icon-btn" id="themeBtn" title="Skift tema">☀️</button>
+        <button class="share-btn" id="shareBtn">Del</button>
+      </div>
+    </header>
+
+    <!-- OVERBLIK -->
+    <section id="tab-overview" class="tab-panel active">
+      <div class="kpi-grid">
+        <div class="card kpi-highlight">
+          <div class="kpi-label">Tid til mål</div>
+          <div class="kpi-val" id="kpiTime">-</div>
+          <div class="kpi-sub" id="kpiReq">Krævet: -</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label"><span>Måned (slut)</span><span id="kpiPct">0%</span></div>
+          <div class="kpi-val" id="kpiMonthly">-</div>
+          <div class="progress"><div class="progress-bar" id="kpiProgress"></div></div>
+          <div class="kpi-sub" id="kpiTargetLabel">Mål: 50.000 kr.</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label"><span>Slutsaldo</span><span class="badge" id="kpiRoi">+0%</span></div>
+          <div class="kpi-val" id="kpiFinal">-</div>
+          <div class="kpi-sub" id="kpiStartLabel">Start: 300.000 kr.</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Samlet indtjening</div>
+          <div class="kpi-val" id="kpiProfit" style="color:var(--green)">-</div>
+          <div class="kpi-sub" id="kpiAvgDay">Gns./dag: -</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="segmented">
+          <button class="seg-btn active" data-chart="monthly">Månedsgevinst vs. Mål</button>
+          <button class="seg-btn" data-chart="total">Total &amp; Indtjening</button>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="mainChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- INDSTILLINGER -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="presets">
+        <button class="preset-btn" data-preset="bors">Børsdage (20)</button>
+        <button class="preset-btn" data-preset="aktiv">Aktiv (26)</button>
+        <button class="preset-btn" data-preset="fuld">Fuld uge (30)</button>
+      </div>
+
+      <div class="card" style="margin-bottom:12px;">
+        <div class="toggle-row">
+          <div>
+            <div class="control-label">Renters rente</div>
+            <div class="kpi-sub">Geninvester overskud løbende</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="compound" checked />
+            <span class="slider-switch"></span>
+          </label>
+        </div>
+
+        <div class="control">
+          <div class="control-head"><span class="control-label">Startkapital</span><span class="control-val" id="v-initial">300.000 kr.</span></div>
+          <input type="range" id="initial" min="50000" max="1000000" step="25000" value="300000" />
+        </div>
+        <div class="control">
+          <div class="control-head"><span class="control-label">Ønsket månedsgevinst (mål)</span><span class="control-val" id="v-target">50.000 kr.</span></div>
+          <input type="range" id="target" min="10000" max="200000" step="5000" value="50000" />
+        </div>
+        <div class="control">
+          <div class="control-head"><span class="control-label">Daglig profit på plusdage</span><span class="control-val" id="v-profit">0,5 %</span></div>
+          <input type="range" id="profit" min="0.1" max="3" step="0.1" value="0.5" />
+        </div>
+        <div class="control">
+          <div class="control-head"><span class="control-label">Tab på tabsdage</span><span class="control-val" id="v-lossSize">1,0 %</span></div>
+          <input type="range" id="lossSize" min="0.1" max="5" step="0.1" value="1" />
+        </div>
+        <div class="control">
+          <div class="control-head"><span class="control-label">Andel af tabsdage</span><span class="control-val" id="v-lossPct">2 %</span></div>
+          <input type="range" id="lossPct" min="0" max="25" step="1" value="2" />
+        </div>
+        <div class="control">
+          <div class="control-head"><span class="control-label">Handelsdage pr. måned</span><span class="control-val" id="v-days">20 dage</span></div>
+          <input type="range" id="days" min="20" max="30" step="1" value="20" />
+        </div>
+        <div class="control" style="margin-bottom:0;">
+          <div class="control-head"><span class="control-label">Tidshorisont</span><span class="control-val" id="v-months">12 mdr.</span></div>
+          <input type="range" id="months" min="6" max="36" step="1" value="12" />
+        </div>
+      </div>
+
+      <button class="btn-full" id="resetBtn">Nulstil til standard</button>
+    </section>
+
+    <!-- DAGLIG -->
+    <section id="tab-daily" class="tab-panel">
+      <div class="daily-stats">
+        <div class="mini-card">
+          <div class="kpi-label">Dag 1</div>
+          <div class="kpi-val" id="dDay1">-</div>
+        </div>
+        <div class="mini-card">
+          <div class="kpi-label">Sidste dag</div>
+          <div class="kpi-val" id="dLast">-</div>
+        </div>
+        <div class="mini-card">
+          <div class="kpi-label">Gns. / dag</div>
+          <div class="kpi-val" id="dAvg">-</div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:12px;">
+        <div class="kpi-label" style="margin-bottom:10px;">Daglig indtjening / tab (første 6 mdr.)</div>
+        <div class="chart-wrap">
+          <canvas id="dailyChart"></canvas>
+        </div>
+      </div>
+      <button class="btn-full" id="reshuffleBtn">🎲 Ny tilfældig simulering</button>
+    </section>
+  </div>
+
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <button class="nav-item active" data-tab="overview"><span>📊</span>Overblik</button>
+      <button class="nav-item" data-tab="settings"><span>🎛️</span>Indstillinger</button>
+      <button class="nav-item" data-tab="daily"><span>📈</span>Daglig</button>
+    </div>
+  </nav>
+
+  <div class="modal-bg" id="installModal">
+    <div class="modal">
+      <h2>Føj til hjemmeskærm</h2>
+      <p><strong>iPhone (Safari):</strong> Tryk på <strong>Del-ikonet</strong> i bunden → vælg <strong>Føj til hjemmeskærm</strong> → tryk <strong>Tilføj</strong>.</p>
+      <p><strong>Android (Chrome):</strong> Tryk på de <strong>tre prikker (⋮)</strong> øverst til højre → vælg <strong>Føj til startskærm</strong> (eller <em>Installer app</em>).</p>
+      <button class="btn-full" id="closeModalBtn">Forstået</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Kopieret!</div>
+
+  <script>
+    // PWA ikon & manifest
+    const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#10b981"/><stop offset="100%" stop-color="#06b6d4"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="#090d16"/><rect x="36" y="36" width="440" height="440" rx="88" fill="url(#g)"/><path d="M135 330 L215 250 L275 290 L375 175" fill="none" stroke="#fff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/><path d="M315 175 H375 V235" fill="none" stroke="#fff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    const iconUri = 'data:image/svg+xml;base64,' + btoa(iconSvg);
+    const linkIcon = document.createElement('link');
+    linkIcon.rel = 'apple-touch-icon'; linkIcon.href = iconUri;
+    document.head.appendChild(linkIcon);
+    const manifestBlob = new Blob([JSON.stringify({
+      name: 'Alins Trading Simulator', short_name: 'Alins Trading',
+      start_url: '.', display: 'standalone',
+      background_color: '#090d16', theme_color: '#090d16',
+      icons: [{ src: iconUri, sizes: '512x512', type: 'image/svg+xml' }]
+    })], { type: 'application/json' });
+    const manifestLink = document.createElement('link');
+    manifestLink.rel = 'manifest'; manifestLink.href = URL.createObjectURL(manifestBlob);
+    document.head.appendChild(manifestLink);
+
+    const DEFAULTS = { initial: 300000, target: 50000, profit: 0.5, lossSize: 1.0, lossPct: 2, days: 20, months: 12, compound: true };
+    let state = { ...DEFAULTS };
+    let chartMode = 'monthly';
+    let seed = 42;
+    let mainChart = null, dailyChart = null;
+
+    const fmtKr = n => Math.round(n).toLocaleString('da-DK') + ' kr.';
+    const fmtDec = (n, d = 1) => n.toLocaleString('da-DK', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('alins_trading_v1') || '{}');
+        state = { ...DEFAULTS, ...saved };
+      } catch {}
+      const p = new URLSearchParams(window.location.search);
+      ['initial', 'target', 'profit', 'lossSize', 'lossPct', 'days', 'months'].forEach(k => {
+        if (p.has(k) && !isNaN(parseFloat(p.get(k)))) state[k] = parseFloat(p.get(k));
+      });
+      if (p.has('compound')) state.compound = p.get('compound') === '1';
+      syncInputs();
+    }
+
+    function saveState() {
+      try { localStorage.setItem('alins_trading_v1', JSON.stringify(state)); } catch {}
+    }
+
+    function syncInputs() {
+      ['initial', 'target', 'profit', 'lossSize', 'lossPct', 'days', 'months'].forEach(k => {
+        const el = document.getElementById(k);
+        el.value = state[k];
+        updateRangeBg(el);
+      });
+      document.getElementById('compound').checked = state.compound;
+      document.getElementById('v-initial').textContent = fmtKr(state.initial);
+      document.getElementById('v-target').textContent = fmtKr(state.target);
+      document.getElementById('v-profit').textContent = fmtDec(state.profit, 1) + ' %';
+      document.getElementById('v-lossSize').textContent = fmtDec(state.lossSize, 1) + ' %';
+      document.getElementById('v-lossPct').textContent = state.lossPct + ' %';
+      document.getElementById('v-days').textContent = state.days + ' dage';
+      document.getElementById('v-months').textContent = state.months + ' mdr.';
+    }
+
+    function updateRangeBg(el) {
+      const pct = ((el.value - el.min) / (el.max - el.min)) * 100;
+      el.style.background = `linear-gradient(90deg, #10b981 ${pct}%, #1e293b ${pct}%)`;
+    }
+
+    function calcModel() {
+      const pLoss = state.lossPct / 100;
+      const pWin = 1 - pLoss;
+      const winR = state.profit / 100;
+      const lossR = state.lossSize / 100;
+
+      const labels = [], totals = [], profits = [], monthlies = [], targets = [];
+      let dailyFactor = Math.pow(1 + winR, pWin) * Math.pow(1 - lossR, pLoss);
+      let monthlyFactor = Math.pow(dailyFactor, state.days);
+      let monthlyRate = monthlyFactor - 1;
+      let simpleDaily = state.initial * (pWin * winR - pLoss * lossR);
+
+      for (let m = 0; m <= state.months; m++) {
+        labels.push('Mdr ' + m);
+        targets.push(state.target);
+        if (state.compound) {
+          const bal = state.initial * Math.pow(monthlyFactor, m);
+          totals.push(bal);
+          profits.push(bal - state.initial);
+          monthlies.push(bal * monthlyRate);
+        } else {
+          const prof = simpleDaily * state.days * m;
+          totals.push(state.initial + prof);
+          profits.push(prof);
+          monthlies.push(simpleDaily * state.days);
+        }
+      }
+
+      let timeText = 'Nås ikke', reqText = 'Negativ vækst';
+      if (state.compound) {
+        if (monthlyRate > 0) {
+          const reqCap = state.target / monthlyRate;
+          reqText = 'Krævet: ' + fmtKr(reqCap);
+          if (reqCap <= state.initial) {
+            timeText = 'Fra start';
+          } else {
+            const dNeeded = Math.log(reqCap / state.initial) / Math.log(dailyFactor);
+            const mNeeded = dNeeded / state.days;
+            timeText = `${fmtDec(mNeeded, 1)} mdr.`;
+            reqText = `${Math.round(dNeeded)} dage · ${fmtKr(reqCap)}`;
+          }
+        }
+      } else {
+        const mEarn = simpleDaily * state.days;
+        reqText = 'Uden renters rente';
+        timeText = mEarn >= state.target ? 'Fra start' : 'Nås ikke';
+      }
+
+      return { labels, totals, profits, monthlies, targets, timeText, reqText };
+    }
+
+    function seededRandom(s) {
+      let x = Math.sin(s++) * 10000;
+      return x - Math.floor(x);
+    }
+
+    function calcDaily() {
+      const totalDays = Math.min(180, state.days * 6);
+      const lossCount = Math.round(totalDays * (state.lossPct / 100));
+      const indices = Array.from({ length: totalDays }, (_, i) => i);
+      let s = seed;
+      for (let i = indices.length - 1; i > 0; i--) {
+        const j = Math.floor(seededRandom(s++) * (i + 1));
+        [indices[i], indices[j]] = [indices[j], indices[i]];
+      }
+      const lossSet = new Set(indices.slice(0, lossCount));
+      let bal = state.initial;
+      const labels = [], pnls = [];
+      for (let d = 0; d < totalDays; d++) {
+        labels.push('Dag ' + (d + 1));
+        const base = state.compound ? bal : state.initial;
+        const delta = lossSet.has(d) ? -base * (state.lossSize / 100) : base * (state.profit / 100);
+        bal += delta;
+        pnls.push(Math.round(delta));
+      }
+      return { labels, pnls };
+    }
+
+    function renderAll() {
+      const m = calcModel();
+      const finalBal = m.totals[m.totals.length - 1];
+      const finalProf = m.profits[m.profits.length - 1];
+      const finalMon = m.monthlies[m.monthlies.length - 1];
+      const roi = (finalProf / state.initial) * 100;
+      const pctGoal = Math.max(0, Math.min(100, (finalMon / state.target) * 100));
+      const avgDay = finalProf / (state.months * state.days);
+
+      document.getElementById('kpiTime').textContent = m.timeText;
+      document.getElementById('kpiReq').textContent = m.reqText;
+      document.getElementById('kpiMonthly').textContent = fmtKr(finalMon);
+      document.getElementById('kpiPct').textContent = Math.round(pctGoal) + '%';
+      document.getElementById('kpiProgress').style.width = pctGoal + '%';
+      document.getElementById('kpiTargetLabel').textContent = 'Mål: ' + fmtKr(state.target);
+      document.getElementById('kpiFinal').textContent = fmtKr(finalBal);
+      document.getElementById('kpiRoi').textContent = (roi >= 0 ? '+' : '') + fmtDec(roi, 0) + '%';
+      document.getElementById('kpiStartLabel').textContent = 'Start: ' + fmtKr(state.initial);
+      document.getElementById('kpiProfit').textContent = (finalProf >= 0 ? '+' : '') + fmtKr(finalProf);
+      document.getElementById('kpiAvgDay').textContent = 'Gns./dag: ' + fmtKr(avgDay);
+
+      renderMainChart(m);
+      renderDailyChart();
+    }
+
+    function renderMainChart(m) {
+      const ctx = document.getElementById('mainChart').getContext('2d');
+      if (mainChart) mainChart.destroy();
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+      const gridColor = isLight ? 'rgba(15,23,42,0.07)' : 'rgba(255,255,255,0.06)';
+      const tickColor = isLight ? '#64748b' : '#94a3b8';
+
+      const grad = ctx.createLinearGradient(0, 0, 0, 250);
+      grad.addColorStop(0, 'rgba(16, 185, 129, 0.35)');
+      grad.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
+
+      const datasets = chartMode === 'monthly'
+        ? [
+            { label: 'Månedsgevinst', data: m.monthlies, borderColor: '#10b981', backgroundColor: grad, fill: true, tension: 0.35, pointRadius: 2 },
+            { label: 'Mål', data: m.targets, borderColor: '#38bdf8', borderDash: [6, 5], fill: false, pointRadius: 0 }
+          ]
+        : [
+            { label: 'Total saldo', data: m.totals, borderColor: '#10b981', backgroundColor: grad, fill: true, tension: 0.35, pointRadius: 2 },
+            { label: 'Samlet indtjening', data: m.profits, borderColor: '#38bdf8', fill: false, tension: 0.35, pointRadius: 2 }
+          ];
+
+      mainChart = new Chart(ctx, {
+        type: 'line',
+        data: { labels: m.labels, datasets },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { labels: { color: tickColor, boxWidth: 10, font: { size: 11 } } },
+            tooltip: { callbacks: { label: c => `${c.dataset.label}: ${fmtKr(c.parsed.y)}` } }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: tickColor, font: { size: 10 } } },
+            y: { grid: { color: gridColor }, ticks: { color: tickColor, font: { size: 10 }, callback: v => Math.round(v / 1000) + 'k' } }
+          }
+        }
+      });
+    }
+
+    function renderDailyChart() {
+      const d = calcDaily();
+      const avg = d.pnls.reduce((a, b) => a + b, 0) / d.pnls.length;
+      document.getElementById('dDay1').textContent = (d.pnls[0] >= 0 ? '+' : '') + fmtKr(d.pnls[0]);
+      const last = d.pnls[d.pnls.length - 1];
+      document.getElementById('dLast').textContent = (last >= 0 ? '+' : '') + fmtKr(last);
+      document.getElementById('dAvg').textContent = (avg >= 0 ? '+' : '') + fmtKr(avg);
+
+      const ctx = document.getElementById('dailyChart').getContext('2d');
+      if (dailyChart) dailyChart.destroy();
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+      const gridColor = isLight ? 'rgba(15,23,42,0.07)' : 'rgba(255,255,255,0.06)';
+      const tickColor = isLight ? '#64748b' : '#94a3b8';
+
+      dailyChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: d.labels,
+          datasets: [{
+            label: 'Daglig indtjening',
+            data: d.pnls,
+            backgroundColor: d.pnls.map(v => v >= 0 ? '#10b981' : '#f43f5e'),
+            borderRadius: 3
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: c => (c.parsed.y >= 0 ? '+' : '') + fmtKr(c.parsed.y) } }
+          },
+          scales: {
+            x: { display: false },
+            y: { grid: { color: gridColor }, ticks: { color: tickColor, font: { size: 10 }, callback: v => fmtKr(v) } }
+          }
+        }
+      });
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2400);
+    }
+
+    // Events
+    ['initial', 'target', 'profit', 'lossSize', 'lossPct', 'days', 'months'].forEach(k => {
+      document.getElementById(k).addEventListener('input', e => {
+        state[k] = parseFloat(e.target.value);
+        syncInputs(); saveState(); renderAll();
+      });
+    });
+    document.getElementById('compound').addEventListener('change', e => {
+      state.compound = e.target.checked; saveState(); renderAll();
+    });
+    document.querySelectorAll('.nav-item').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+        renderAll();
+      });
+    });
+    document.querySelectorAll('.seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        chartMode = btn.dataset.chart;
+        renderAll();
+      });
+    });
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.preset === 'bors') state.days = 20;
+        if (btn.dataset.preset === 'aktiv') state.days = 26;
+        if (btn.dataset.preset === 'fuld') state.days = 30;
+        syncInputs(); saveState(); renderAll();
+        showToast('Preset anvendt');
+      });
+    });
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      state = { ...DEFAULTS }; syncInputs(); saveState(); renderAll(); showToast('Nulstillet');
+    });
+    document.getElementById('reshuffleBtn').addEventListener('click', () => {
+      seed = Math.floor(Math.random() * 10000); renderDailyChart();
+    });
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+      document.documentElement.setAttribute('data-theme', isLight ? 'dark' : 'light');
+      document.getElementById('themeBtn').textContent = isLight ? '☀️' : '🌙';
+      renderAll();
+    });
+    document.getElementById('installBtn').addEventListener('click', () => {
+      document.getElementById('installModal').classList.add('show');
+    });
+    document.getElementById('closeModalBtn').addEventListener('click', () => {
+      document.getElementById('installModal').classList.remove('show');
+    });
+    document.getElementById('shareBtn').addEventListener('click', async () => {
+      const m = calcModel();
+      const finalBal = m.totals[m.totals.length - 1];
+      let shareUrl = '';
+      try {
+        const u = new URL(window.location.href);
+        if (!u.hostname.includes('scf.usercontent.goog')) {
+          u.search = '';
+          u.searchParams.set('initial', state.initial);
+          u.searchParams.set('target', state.target);
+          u.searchParams.set('profit', state.profit);
+          u.searchParams.set('lossSize', state.lossSize);
+          u.searchParams.set('lossPct', state.lossPct);
+          u.searchParams.set('days', state.days);
+          u.searchParams.set('months', state.months);
+          u.searchParams.set('compound', state.compound ? '1' : '0');
+          shareUrl = u.toString();
+        }
+      } catch {}
+      const text = `Alins Trading Simulator:\n• Start: ${fmtKr(state.initial)} | Mål: ${fmtKr(state.target)}/md.\n• Tid til mål: ${m.timeText}\n• Slutsaldo (${state.months} mdr.): ${fmtKr(finalBal)}` + (shareUrl ? `\n${shareUrl}` : '');
+      if (navigator.share) {
+        try { await navigator.share({ title: 'Alins Trading Simulator', text, url: shareUrl || undefined }); return; } catch {}
+      }
+      try { await navigator.clipboard.writeText(text); showToast('Link & beregning kopieret!'); } catch { showToast('Kunne ikke kopiere'); }
+    });
+
+    loadState();
+    renderAll();
+  </script>
+</body>
+</html>
